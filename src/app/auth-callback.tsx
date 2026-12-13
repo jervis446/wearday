@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Button } from '../components/ui';
+import { redirectFailure, SIGN_IN_FAILED } from '../lib/authError';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../lib/theme';
 
@@ -12,28 +13,30 @@ import { useTheme } from '../lib/theme';
  */
 export default function AuthCallback() {
   const { colors, ui } = useTheme();
-  const params = useLocalSearchParams<{ code?: string; error_description?: string }>();
-  const [error, setError] = useState(params.error_description ?? '');
+  const params = useLocalSearchParams<{ code?: string; error?: string; error_code?: string; error_description?: string }>();
+  const failure = redirectFailure(params);
+  const [exchangeError, setError] = useState('');
+  const error = failure === 'failed' ? SIGN_IN_FAILED : exchangeError;
 
   useEffect(() => {
-    if (!params.code || !supabase) {
-      if (!params.error_description) router.replace('/');
+    if (failure || !params.code || !supabase) {
+      if (failure !== 'failed') router.replace('/');
       return;
     }
     supabase.auth.exchangeCodeForSession(params.code).then(({ error: e }) => {
       if (e && /verifier/i.test(e.message)) setError('Open the sign-in link on the same phone where you asked for it, or request a new one there.');
       else if (e && /expired|invalid/i.test(e.message)) setError('That sign-in link has expired. Request a new one on the sign-in screen.');
-      else if (e && !/already|used/i.test(e.message)) setError(e.message);
+      else if (e && !/already|used/i.test(e.message)) setError(SIGN_IN_FAILED);
       else router.replace('/');
     });
-  }, [params.code, params.error_description]);
+  }, [params.code, failure]);
 
   return (
     <View style={[ui.screen, { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }]}>
       {error ? (
         <>
           <Text style={[ui.body, { color: colors.danger, textAlign: 'center' }]}>{error}</Text>
-          <Button title="Back to sign in" variant="secondary" onPress={() => router.replace('/')} />
+          <Button title="Try again" variant="secondary" onPress={() => router.replace('/')} />
         </>
       ) : (
         <ActivityIndicator color={colors.accent} />

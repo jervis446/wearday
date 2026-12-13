@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { redirectFailure, SIGN_IN_FAILED } from './authError';
 import { logError } from './diagnostics';
 import { supabase } from './supabase';
 import { deleteAllFitPhotos } from './social/api';
@@ -54,7 +55,9 @@ export async function completeOAuthFromUrl(url: string): Promise<boolean> {
   // Some providers put errors in the #fragment.
   const hash = url.split('#')[1];
   if (hash) for (const [k, v] of new URLSearchParams(hash)) params[k] = v;
-  if (params.error || params.error_description) throw new Error(params.error_description || params.error);
+  const failure = redirectFailure(params);
+  if (failure === 'cancelled') return false;
+  if (failure) throw new Error(SIGN_IN_FAILED);
   if (!params.code) return false;
   const { error } = await client.auth.exchangeCodeForSession(params.code);
   if (error) throw friendly(error);

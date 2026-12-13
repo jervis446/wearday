@@ -32,6 +32,15 @@ function sharedStorage() {
 const $ = (id) => document.getElementById(id);
 // The sign-in form shows straight away; the library loads behind it.
 show(false);
+// A failed sign-in comes back with error details in the address. Show our own fixed text (never theirs),
+// and clean the address before the sign-in library reads it.
+const authFailed = () => {
+  history.replaceState(null, '', location.pathname);
+  $('auth-error').hidden = false;
+};
+if ([location.search, location.hash.slice(1)].some((s) => ['error', 'error_code', 'error_description'].some((k) => new URLSearchParams(s).has(k)))) authFailed();
+const hadCode = new URLSearchParams(location.search).has('code');
+$('auth-retry').addEventListener('click', () => { $('auth-error').hidden = true; $('restart').click(); $('email').focus(); });
 const loadScript = (src) => new Promise((ok, bad) => {
   const s = document.createElement('script');
   s.src = src; s.onload = ok; s.onerror = () => bad(new Error('Could not load ' + src));
@@ -207,6 +216,8 @@ async function buy(p, btn) {
   if (data.session) load(data.session);
 }
 
+// A one-time code that didn't sign anyone in (used, expired or bad).
+if (hadCode) sb.auth.getSession().then(({ data }) => { if (!data.session) authFailed(); });
 sb.auth.onAuthStateChange((_event, session) => {
   show(!!session);
   if (session) setTimeout(() => load(session).catch((e) => console.error(e)), 0);
