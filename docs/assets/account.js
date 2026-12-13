@@ -220,6 +220,7 @@ async function buy(p, btn) {
 if (hadCode) sb.auth.getSession().then(({ data }) => { if (!data.session) authFailed(); });
 sb.auth.onAuthStateChange((_event, session) => {
   show(!!session);
+  if (session) $('auth-error').hidden = true; // or it would come back at sign-out
   if (session) setTimeout(() => load(session).catch((e) => console.error(e)), 0);
   // Back from Google sign-in: drop the one-time code from the address bar.
   if (session && /[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname);
