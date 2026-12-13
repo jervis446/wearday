@@ -15,6 +15,10 @@ Applied database migrations: `20261107090000_wardrobe_sync`, `20261108090000_pre
 
 EAS **preview** environment variables: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_AUTH_PROVIDERS=email`, `EXPO_PUBLIC_SUGGEST_URL`.
 
+## Keep-alive (do not remove)
+
+Supabase pauses a Free plan project after about a week of too little database activity, and a paused project loses its DNS record. That happened to `wearday-mumbai` on 13 Dec 2026 and broke sign-in for Kosmik and Wearday. The Kosmik Worker's daily cron now reads the database (`api/src/keepalive.ts` in the Kosmik repo). A failed read is logged as `keepalive:` at Kosmik's `/admin`. If the project pauses anyway, restore it from the Supabase dashboard; only the Pro plan cannot be paused.
+
 ## Not set up yet
 - Own domain + Resend (optional upgrade from Gmail for a professional sender address).
 - RevenueCat, the store subscriptions and the `revenuecat-webhook` Edge Function (SETUP.md §6).
